@@ -6,3 +6,5 @@ VITE_OBJECT_ID=
 VITE_EVE_WORLD_PACKAGE_ID="0xf115375112eab1dcc1bb4af81a37d47ca7e95c2eb990cefa1f12f82d689e9543"
 
 VITE_SUI_GRAPHQL_ENDPOINT="https://graphql.testnet.sui.io/graphql"
+# EVE Vault web app the Connect popup opens (overrides the tier from ?tenant=)
+# VITE_EVE_VAULT_WEB_ORIGIN=https://test.evevault.evefrontier.com

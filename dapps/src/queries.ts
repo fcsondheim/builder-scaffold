@@ -1,40 +1,43 @@
 import {
-  // Assembly + Owner (most useful for EVE)
-  getAssemblyWithOwner, // Assembly + character info in one call
+  // Entity + owner (most useful for EVE)
+  fetchEntity, // Entity with all dynamic fields paged in
+  fetchEntityOwner, // Who holds the entity's AccessCap, and their Character
   getObjectWithJson, // Object with JSON contents
   // Ownership queries
   getOwnedObjectsByType, // Objects of type owned by address
   // Transformation functions
-  transformToAssembly,
+  parseEntity,
 } from '@evefrontier/dapp-kit'
 
 /**
  * STEP 5 (optional) — When useSmartObject isn't enough.
- * getAssemblyWithOwner() for assembly + character;
- * transformToAssembly() for typed Assembly from raw move object.
- * Other helpers: executeGraphQLQuery, getOwnedObjectsByType, getObjectsByType, getSingletonObjectByType.
+ * fetchEntity() for the raw entity; parseEntity() for typed EntityData;
+ * fetchEntityOwner() for who controls it.
+ * Other helpers: executeGraphQLQuery, getEntity, getOwnedObjectsByType, getObjectsByType, getSingletonObjectByType.
  */
 async function fetchAssemblyInfo(assemblyId: string) {
   // 1. Fetch raw data from GraphQL
-  const { moveObject, assemblyOwner } = await getAssemblyWithOwner(assemblyId)
+  const raw = await fetchEntity(assemblyId)
 
-  if (!moveObject) {
+  if (!raw) {
     console.error('Assembly not found')
     return null
   }
 
   // 2. Access raw JSON data directly
-  const rawJson = moveObject.contents.json
-  console.log('Raw assembly data:', rawJson)
-  console.log('Character owner:', assemblyOwner)
+  console.log('Raw assembly data:', raw.contents.json)
 
-  // 3. Or transform to typed Assembly object
-  const assembly = await transformToAssembly(assemblyId, moveObject, {
-    character: assemblyOwner,
-  })
-  console.log('Transformed assembly:', assembly)
+  // 3. Or parse to typed EntityData
+  const entity = parseEntity(raw)
+  console.log('Parsed entity:', entity)
 
-  return { assembly, character: assemblyOwner }
+  // 4. Resolve the owner from the entity's AccessCap
+  const owner = entity.accessCapId
+    ? await fetchEntityOwner(entity.accessCapId)
+    : null
+  console.log('Entity owner:', owner)
+
+  return { entity, owner }
 }
 
 /** STEP 5 — getObjectWithJson() for object by ID with JSON. */

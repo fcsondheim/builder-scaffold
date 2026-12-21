@@ -1,9 +1,7 @@
 import {
-  Assemblies,
   SponsoredTransactionActions,
   TenantId,
   useSponsoredTransaction,
-  type AssemblyType,
 } from '@evefrontier/dapp-kit'
 import {
   useCurrentAccount,
@@ -225,30 +223,26 @@ export function WalletActions() {
               return
             }
 
-            const parsedItemId = Number(itemId.trim())
-            if (!Number.isInteger(parsedItemId) || parsedItemId < 0) {
+            // entityId is the in-game item id (EntityKey.id) as a uint64 decimal string.
+            const entityId = itemId.trim()
+            if (!/^\d+$/.test(entityId)) {
               console.error(
-                'Assembly item_id must be a non-negative integer; got',
+                'Assembly item id must be a non-negative integer; got',
                 itemId,
               )
               return
             }
 
-            const assembly = {
-              item_id: parsedItemId,
-              type: Assemblies.Assembly,
-            } as AssemblyType<Assemblies>
-
             try {
               const result = await sendSponsoredTransaction({
                 txAction: SponsoredTransactionActions.UPDATE_METADATA,
-                assembly,
+                entityId,
                 tenant,
                 account: account.address,
                 metadata: {
-                  name: metaName.trim() || undefined,
-                  description: metaDescription.trim() || undefined,
-                  url: metaUrl.trim() || undefined,
+                  name: metaName.trim(),
+                  description: metaDescription.trim(),
+                  url: metaUrl.trim(),
                 },
               })
               console.log('Sponsored transaction digest:', result.digest)
