@@ -1,6 +1,4 @@
 [install]
-# Only install package versions published at least 24 hours ago
+# Only install package versions published at least 24 hours ago, except our own
 minimumReleaseAge = 86400
-
-[install.scopes]
-"@evefrontier" = { url = "https://npm.pkg.github.com/", token = "$GITHUB_TOKEN" }
+minimumReleaseAgeExcludes = ["@evefrontier/dapp-kit", "@evefrontier/wallet-core"]

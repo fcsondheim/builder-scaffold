@@ -1,6 +1,7 @@
 import {
   SponsoredTransactionActions,
   TenantId,
+  useConnection,
   useSponsoredTransaction,
 } from '@evefrontier/dapp-kit'
 import {
@@ -19,12 +20,20 @@ import { dAppKit as dAppKitInstance } from '../dappKit'
 
 import { createTestTransaction } from '../transactions/createTestTransaction'
 
+/** The error with its EVE Vault code (`user_rejected`, `not_connected`, …), if any. */
+function describeError(error: unknown) {
+  if (!(error instanceof Error)) return String(error)
+  return 'code' in error ? `${error.code}: ${error.message}` : error.message
+}
+
 export function WalletActions() {
   /** STEP 3 — useCurrentAccount() (@mysten/dapp-kit-react) → account for wallet status block. */
   const account = useCurrentAccount()
 
   const dappKit = useDAppKit(dAppKitInstance)
   const currentClient = useCurrentClient({ dAppKit: dappKit })
+  const { connectError } = useConnection()
+  const [signResult, setSignResult] = useState('')
 
   /**
    * STEP 4 — Sponsored transaction (gas paid by the EVE Frontier backend).
@@ -59,34 +68,33 @@ export function WalletActions() {
             return
           }
 
-          const personalMessage = new TextEncoder().encode('Hello, world!')
-          await dappKit
-            .signPersonalMessage({
-              message: personalMessage,
+          const message = new TextEncoder().encode('Hello, world!')
+          setSignResult('Waiting for EVE Vault…')
+          try {
+            const { signature } = await dappKit.signPersonalMessage({ message })
+            setSignResult('Signed. Verifying…')
+            // Vault accounts are zkLogin: checking one needs a Sui client.
+            // `address` rejects a valid signature from any other account.
+            await verifyPersonalMessageSignature(message, signature, {
+              client: currentClient,
+              address: account.address,
             })
-            .then(async (signature) => {
-              console.log(signature)
-              console.log('account?.address', account?.address)
-
-              verifyPersonalMessageSignature(
-                personalMessage,
-                signature.signature,
-                {
-                  client: currentClient,
-                },
-              )
-                .then((publicKey) => {
-                  console.log(publicKey, account?.address)
-                  console.log(publicKey.verifyAddress(account?.address))
-                })
-                .catch((error) => {
-                  console.error(error)
-                })
-            })
+            setSignResult(`Verified: signed by ${account.address}`)
+          } catch (error) {
+            console.error(error)
+            setSignResult(`Failed: ${describeError(error)}`)
+          }
         }}
       >
         Sign personal message
       </button>
+      {/* On the page, not the console, so it can be read on a phone */}
+      {connectError && (
+        <output>Connect failed: {describeError(connectError)}</output>
+      )}
+      {signResult && (
+        <output style={{ wordBreak: 'break-all' }}>{signResult}</output>
+      )}
 
       <button
         onClick={async () => {
